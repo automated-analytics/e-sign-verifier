@@ -121,6 +121,15 @@ describe("VerifyApp", () => {
     expect(screen.getByText("Reason given: issued in error")).toBeInTheDocument();
   });
 
+  it("shows an expired record's outcome as an expiry, not a decline (ADR-0031)", async () => {
+    render(<VerifyApp />);
+    await upload(bundleFile("expired"));
+    expect(await screen.findByText("Valid test record - not evidence")).toBeInTheDocument();
+    expect(screen.getAllByText("envelope.expired").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("envelope.documents_deleted").length).toBeGreaterThan(0);
+    expect(screen.queryByText("envelope.declined")).not.toBeInTheDocument();
+  });
+
   it("explains a redacted receipt and that its PDF cannot be checked", async () => {
     render(<VerifyApp />);
     await upload(bundleFile("redacted_valid"), sealedPdf);
@@ -159,10 +168,18 @@ describe("VerifyApp", () => {
     expect(await screen.findByText("PDF matches the sealed record (sealed.pdf)")).toBeInTheDocument();
   });
 
+  it("states what a passing check does not prove (who created the record)", async () => {
+    render(<VerifyApp pinnedRootPem={vec("valid_full_prod_test_ca").pinned_root_pem as string} />);
+    await upload(bundleFile("valid_full_prod_test_ca"), sealedPdf);
+    expect(await screen.findByText("Record checks out")).toBeInTheDocument();
+    expect(screen.getByTestId("origin-caveat")).toHaveTextContent(/does not\s+prove who created it/);
+    expect(screen.getByRole("status")).not.toHaveTextContent(/genuine|authentic/i);
+  });
+
   it("shows a production-verified bundle as Verified (test CA pinned)", async () => {
     render(<VerifyApp pinnedRootPem={vec("valid_full_prod_test_ca").pinned_root_pem as string} />);
     await upload(bundleFile("valid_full_prod_test_ca"), sealedPdf);
-    expect(await screen.findByText("Verified")).toBeInTheDocument();
+    expect(await screen.findByText("Record checks out")).toBeInTheDocument();
     expect(
       screen.getByText(/Signed by DigiCert's timestamp authority at 2026-07-11T21:06:17Z/),
     ).toBeInTheDocument();
@@ -172,7 +189,7 @@ describe("VerifyApp", () => {
     const v = vec("anchor_covers_earlier_event_prod_test_ca");
     render(<VerifyApp pinnedRootPem={v.pinned_root_pem as string} />);
     await upload(bundleFile("anchor_covers_earlier_event_prod_test_ca"), sealedPdf);
-    expect(await screen.findByText("Verified up to its last timestamp")).toBeInTheDocument();
+    expect(await screen.findByText("Checks out up to its last timestamp")).toBeInTheDocument();
     expect(screen.getByText(/2 later events were recorded after that timestamp/)).toBeInTheDocument();
     expect(screen.getByText(/The 2 events after it are not timestamped yet/)).toBeInTheDocument();
     // envelope.completed sits AFTER the anchored event: unproven, so it is never a match, and the
@@ -202,7 +219,7 @@ describe("VerifyApp", () => {
     const v = vec("anchor_covers_completion_then_webhook_prod_test_ca");
     render(<VerifyApp pinnedRootPem={v.pinned_root_pem as string} />);
     await upload(bundleFile("anchor_covers_completion_then_webhook_prod_test_ca"), sealedPdf);
-    expect(await screen.findByText("Verified up to its last timestamp")).toBeInTheDocument();
+    expect(await screen.findByText("Checks out up to its last timestamp")).toBeInTheDocument();
     expect(await screen.findByText("PDF matches the sealed record (sealed.pdf)")).toBeInTheDocument();
   });
 
@@ -215,7 +232,7 @@ describe("VerifyApp", () => {
     );
     render(<VerifyApp pinnedRootPem={v.pinned_root_pem as string} />);
     await upload(bundleFile("forged_completion_after_anchor_prod_test_ca"), attackerPdf);
-    expect(await screen.findByText("Verified up to its last timestamp")).toBeInTheDocument();
+    expect(await screen.findByText("Checks out up to its last timestamp")).toBeInTheDocument();
     expect(
       await screen.findByText("PDF cannot be checked against the sealed record (attacker.pdf)"),
     ).toBeInTheDocument();
@@ -245,7 +262,7 @@ describe("VerifyApp", () => {
     expect(
       await screen.findByText("Receipt checks out, but cannot prove the record on its own"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Verified")).not.toBeInTheDocument();
+    expect(screen.queryByText("Record checks out")).not.toBeInTheDocument();
     expect(
       await screen.findByText("PDF cannot be checked against the sealed record (attacker.pdf)"),
     ).toBeInTheDocument();
@@ -288,8 +305,12 @@ describe("helpers", () => {
   };
 
   it("headline: verified, verified+revoked, verified+wrong PDF, invalid fallback", () => {
-    expect(headline(base)).toMatchObject({ tone: "good", title: "Verified" });
+    expect(headline(base)).toMatchObject({ tone: "good", title: "Record checks out" });
     expect(headline({ ...base, status: "revoked" }).title).toMatch(/revoked/);
+    expect(headline({ ...base, status: "expired" })).toMatchObject({
+      tone: "warn",
+      title: "Record checks out - the envelope expired unsigned",
+    });
     expect(headline({ ...base, pdf: { kind: "mismatch", sha256: "x" } }).title).toMatch(
       /not the sealed document/,
     );

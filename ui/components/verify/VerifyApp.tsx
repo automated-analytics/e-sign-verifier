@@ -36,28 +36,37 @@ export function headline(r: Report): { tone: Tone; title: string; body: string }
       if (r.status === "revoked") {
         return {
           tone: "bad",
-          title: "Genuine record - but it has been revoked",
-          body: "The audit trail is authentic and unaltered, and it records that the issuer later revoked this envelope. Do not rely on it.",
+          title: "Record checks out - but it has been revoked",
+          body: "The audit trail is complete and unaltered, and it records that the issuer later revoked this envelope. Do not rely on it.",
+        };
+      }
+      if (r.status === "expired") {
+        // ADR-0031: closed unsigned under the app's expiry. A genuine record, but of a signing
+        // that never happened - there is no signed document to rely on.
+        return {
+          tone: "warn",
+          title: "Record checks out - the envelope expired unsigned",
+          body: "The audit trail is complete, unaltered and timestamped by DigiCert. It records that nobody signed before the envelope expired, so there is no signed document.",
         };
       }
       if (pdfBad) {
         return {
           tone: "bad",
-          title: "The record is genuine, but this PDF is not the sealed document",
-          body: "The evidence verifies, but the PDF you supplied is not the one e-sign sealed for it.",
+          title: "The record checks out, but this PDF is not the sealed document",
+          body: "The evidence checks out, but the PDF you supplied is not the one sealed in this record.",
         };
       }
       if (pdfUnchecked) {
         return {
           tone: "warn",
-          title: "Verified - but the PDF could not be checked",
+          title: "Record checks out - but the PDF could not be checked",
           body: "This audit trail is complete, unaltered and timestamped by DigiCert, but it does not show the sealed record's hash, so it cannot say whether your PDF is the sealed document.",
         };
       }
       return {
         tone: "good",
-        title: "Verified",
-        body: "This audit trail is complete and unaltered, and a trusted timestamp authority (DigiCert) proves it existed in this form at the anchor time.",
+        title: "Record checks out",
+        body: "This audit trail is complete and unaltered, and a trusted timestamp authority (DigiCert) proves it existed in this form at the anchor time. On its own, that does not prove who created it - see below.",
       };
     case "development":
       if (pdfBad) {
@@ -91,8 +100,8 @@ export function headline(r: Report): { tone: Tone; title: string; body: string }
       }
       return {
         tone: "warn",
-        title: "Verified up to its last timestamp",
-        body: `Everything up to the timestamped event is complete, unaltered and timestamped by DigiCert${r.trustedTime ? ` at ${r.trustedTime}` : ""}. ${later}. Anyone could add such entries, so they are not proven and are not used for the status or the PDF check below. The daily anchor will cover genuine ones - download the bundle again later for a fully verified copy.`,
+        title: "Checks out up to its last timestamp",
+        body: `Everything up to the timestamped event is complete, unaltered and timestamped by DigiCert${r.trustedTime ? ` at ${r.trustedTime}` : ""}. ${later}. Anyone could add such entries, so they are not proven and are not used for the status or the PDF check below. The daily anchor will cover genuine ones - download the bundle again later for a fully checked copy.`,
       };
     }
     case "receipt":
@@ -264,6 +273,20 @@ function Results({ report, pdfName }: { report: Report; pdfName: string }) {
         </ul>
       )}
 
+      {["verified", "partial"].includes(report.verdict) && (
+        <div data-testid="origin-caveat" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+          <p className="font-semibold text-slate-900">What this check does not prove</p>
+          <p className="mt-1">
+            It proves the record is internally consistent and existed by the timestamp. It does not
+            prove who created it: anyone can build a self-consistent record and have it timestamped.
+            To confirm the document came from e-sign, open the sealed PDF in a PDF reader and check
+            its digital signature, and compare the signing key&apos;s fingerprint with the one e-sign
+            publishes in DNS (the <span className="font-mono text-xs">_esign-sealer</span> TXT record on its domain).
+            Or confirm with the organization that issued it.
+          </p>
+        </div>
+      )}
+
       {report.redactedCount > 0 && (
         <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
           This is a signer&apos;s receipt: {report.redactedCount} of {report.eventCount} events
@@ -359,7 +382,7 @@ export function VerifyApp({ pinnedRootPem }: { pinnedRootPem?: string } = {}) {
         <p className="text-sm font-semibold uppercase tracking-wide text-brand-700">e-sign</p>
         <h1 className="mt-1 text-2xl font-bold text-slate-900">Verify a signed record</h1>
         <p className="mt-2 text-sm text-slate-600">
-          Check an e-sign evidence bundle yourself, without trusting e-sign. Everything runs in
+          Check an e-sign evidence bundle yourself. Everything runs in
           your browser: nothing is uploaded, and this page cannot make network requests. You can
           save it (File &rarr; Save Page As) and use it offline.
         </p>

@@ -23,7 +23,9 @@ export type Verdict =
   | "failed" // something does not verify: altered or forged
   | "invalid"; // not an evidence bundle at all
 
-export type EnvelopeStatus = "completed" | "declined" | "revoked" | "unknown";
+/** "expired": closed unsigned under the app's expiry (ADR-0031); the api reports it as declined
+ * with `expired_at`, the record's own outcome event says it expired. */
+export type EnvelopeStatus = "completed" | "declined" | "expired" | "revoked" | "unknown";
 
 export type PdfMatch =
   | { kind: "none" } // no PDF supplied
@@ -66,6 +68,7 @@ export interface Report {
 const STATUS_EVENTS: Record<string, EnvelopeStatus> = {
   "envelope.completed": "completed",
   "envelope.declined": "declined",
+  "envelope.expired": "expired",
   "envelope.revoked": "revoked",
 };
 
