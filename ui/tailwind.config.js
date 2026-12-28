@@ -16,26 +16,28 @@ module.exports = {
           "sans-serif",
         ],
       },
-      // Brand blue, taken from the logo (azure -> deep blue gradient). Single source of truth
+      // Brand Forest, taken from the logo (dark green + lime). Single source of truth
       // for the product accent; buttons/links/steps all key off `brand-*`. The 600/700 steps
-      // are AA-safe with white text (mirrors Tailwind's blue ramp).
+      // are AA-safe with white text.
       colors: {
         brand: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          200: "#bfdbfe",
-          300: "#93c5fd",
-          400: "#60a5fa",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
-          800: "#1e40af",
-          900: "#1e3a8a",
+          50: "#f1f9f4",
+          100: "#e1f2e8",
+          200: "#bfe3cf",
+          300: "#86c9a6",
+          400: "#3f9a73",
+          500: "#1f6b50",
+          600: "#0d3b2e",
+          700: "#092a21",
+          800: "#072019",
+          900: "#04150f",
         },
+        // The lime from the logo: text on the dark brand buttons, and small highlights.
+        accent: "#c9f26b",
       },
       backgroundImage: {
-        // The logo's azure->blue sweep, reused for hero marks and primary emphasis.
-        "brand-gradient": "linear-gradient(135deg, #38bdf8 0%, #2563eb 55%, #1d4ed8 100%)",
+        // The logo green sweep, reused for hero marks and primary emphasis.
+        "brand-gradient": "linear-gradient(135deg, #3f9a73 0%, #0d3b2e 60%, #092a21 100%)",
       },
       // Restrained, state-conveying entrances only (no bounce/elastic - this is a legal
       // instrument). ease-out-expo is confident and decisive; fill-mode stays `none` so if

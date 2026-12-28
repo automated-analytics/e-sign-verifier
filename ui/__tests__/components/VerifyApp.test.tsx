@@ -311,6 +311,10 @@ describe("helpers", () => {
       tone: "warn",
       title: "Record checks out - the envelope expired unsigned",
     });
+    expect(headline({ ...base, status: "voided" })).toMatchObject({
+      tone: "warn",
+      title: "Record checks out - the sender cancelled this document",
+    });
     expect(headline({ ...base, pdf: { kind: "mismatch", sha256: "x" } }).title).toMatch(
       /not the sealed document/,
     );

@@ -412,11 +412,14 @@ describe("report", () => {
     const events: JsonObject[] = [
       { type: "signature_applied", payload: { input_pdf_sha256: await sha256Hex(utf8("in")) } },
       { type: "envelope.completed", payload: { pdf_sha256: await sha256Hex(utf8("v1")) } },
+      { type: "envelope.partially_signed", payload: { pdf_sha256: await sha256Hex(utf8("half")) } },
+      { type: "signature_applied", payload: { input_pdf_sha256: await sha256Hex(utf8("half")) } },
       { type: "envelope.completed", payload: "not an object" },
       { type: "envelope.completed", payload: { pdf_sha256: await sha256Hex(utf8("v2")) } },
     ];
     expect((await matchPdf(events, utf8("v2"))).kind).toBe("match");
     expect((await matchPdf(events, utf8("v1"))).kind).toBe("earlier");
+    expect((await matchPdf(events, utf8("half"))).kind).toBe("earlier");
     expect((await matchPdf(events, utf8("in"))).kind).toBe("unsigned_input");
     expect((await matchPdf(events, utf8("other"))).kind).toBe("mismatch");
   });

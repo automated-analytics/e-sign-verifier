@@ -49,6 +49,14 @@ export function headline(r: Report): { tone: Tone; title: string; body: string }
           body: "The audit trail is complete, unaltered and timestamped by DigiCert. It records that nobody signed before the envelope expired, so there is no signed document.",
         };
       }
+      if (r.status === "voided") {
+        // ADR-0038: the sender cancelled it while open. A genuine record, but no signed document.
+        return {
+          tone: "warn",
+          title: "Record checks out - the sender cancelled this document",
+          body: "The audit trail is complete, unaltered and timestamped by DigiCert. It records that the sender cancelled the document before it was fully signed, so there is no signed document to rely on.",
+        };
+      }
       if (pdfBad) {
         return {
           tone: "bad",
@@ -185,7 +193,7 @@ export function pdfCheck(
     case "earlier":
       return {
         ok: false,
-        text: "This is an earlier, intermediate seal: another signer signed after it. Ask for the final sealed PDF.",
+        text: "This is an earlier version, from before the last signer signed. Ask for the final sealed PDF.",
       };
     case "unsigned_input":
       return {

@@ -7,13 +7,13 @@
   body {
     @apply h-full text-slate-900 antialiased;
   }
-  /* A soft, brand-tinted canvas: a faint azure wash at the top fading into near-white,
-     so cards lift off the page (Documenso-style calm surface, DocuSign-style trust blue). */
+  /* A soft, brand-tinted canvas: a faint green wash at the top fading into near-white,
+     so cards lift off the page (Documenso-style calm surface, calm Forest green). */
   body {
     background-color: #f8fafc;
     background-image:
-      radial-gradient(60rem 40rem at 50% -12rem, rgba(37, 99, 235, 0.08), transparent 60%),
-      radial-gradient(48rem 32rem at 100% 0%, rgba(56, 189, 248, 0.06), transparent 55%);
+      radial-gradient(60rem 40rem at 50% -12rem, rgba(13, 59, 46, 0.07), transparent 60%),
+      radial-gradient(48rem 32rem at 100% 0%, rgba(201, 242, 107, 0.10), transparent 55%);
     background-repeat: no-repeat;
     background-attachment: fixed;
   }

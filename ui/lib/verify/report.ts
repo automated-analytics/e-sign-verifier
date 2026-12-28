@@ -23,14 +23,22 @@ export type Verdict =
   | "failed" // something does not verify: altered or forged
   | "invalid"; // not an evidence bundle at all
 
-/** "expired": closed unsigned under the app's expiry (ADR-0031); the api reports it as declined
+/** "voided": the owning app cancelled it while it was open (ADR-0038); the api reports it as
+ * declined with `voided_at`, the record's own outcome event says it was cancelled.
+ * "expired": closed unsigned under the app's expiry (ADR-0031); the api reports it as declined
  * with `expired_at`, the record's own outcome event says it expired. */
-export type EnvelopeStatus = "completed" | "declined" | "expired" | "revoked" | "unknown";
+export type EnvelopeStatus =
+  | "completed"
+  | "declined"
+  | "expired"
+  | "voided"
+  | "revoked"
+  | "unknown";
 
 export type PdfMatch =
   | { kind: "none" } // no PDF supplied
   | { kind: "match"; sha256: string } // the final sealed record
-  | { kind: "earlier"; sha256: string } // an intermediate seal (a later signer sealed again)
+  | { kind: "earlier"; sha256: string } // signed by some, before a later signer
   | { kind: "unsigned_input"; sha256: string } // the document a signer signed onto
   | { kind: "mismatch"; sha256: string }
   | { kind: "unavailable"; sha256: string } // bundle carries no visible sealed-PDF hash
@@ -69,6 +77,7 @@ const STATUS_EVENTS: Record<string, EnvelopeStatus> = {
   "envelope.completed": "completed",
   "envelope.declined": "declined",
   "envelope.expired": "expired",
+  "envelope.voided": "voided",
   "envelope.revoked": "revoked",
 };
 
@@ -100,7 +109,10 @@ export async function matchPdf(events: JsonObject[], pdf: Uint8Array): Promise<P
     .filter((h): h is string => h !== null);
   if (sealed.length === 0) return { kind: "unavailable", sha256: sha };
   if (sealed[sealed.length - 1] === sha) return { kind: "match", sha256: sha };
-  if (sealed.includes(sha)) return { kind: "earlier", sha256: sha };
+  const halfSigned = events
+    .filter((e) => e.type === "envelope.partially_signed")
+    .map((e) => payloadField(e, "pdf_sha256"));
+  if (sealed.includes(sha) || halfSigned.includes(sha)) return { kind: "earlier", sha256: sha };
   const inputs = events
     .filter((e) => e.type === "signature_applied")
     .map((e) => payloadField(e, "input_pdf_sha256"));
